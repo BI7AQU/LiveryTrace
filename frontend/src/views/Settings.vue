@@ -438,6 +438,14 @@ const keyField = computed(() => state.presets.find((p) => p.id === preset.value)
             <input v-model.number="draft.general.board_ttl" class="input" type="number" @input="markDirty" />
           </div>
           <div class="field" style="flex: 1 1 160px">
+            <label>空域半径（km）</label>
+            <input v-model.number="draft.general.airspace_radius_km" class="input" type="number" @input="markDirty" />
+          </div>
+          <div class="field" style="flex: 1 1 160px">
+            <label>空域自动刷新（秒，0=手动）</label>
+            <input v-model.number="draft.general.airspace_refresh_s" class="input" type="number" @input="markDirty" />
+          </div>
+          <div class="field" style="flex: 1 1 160px">
             <label>单次最多返回</label>
             <input v-model.number="draft.general.max_board" class="input" type="number" @input="markDirty" />
           </div>

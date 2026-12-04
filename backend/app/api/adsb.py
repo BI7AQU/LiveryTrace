@@ -19,7 +19,7 @@ SOURCE_LABEL = {"variflight_adsb": "飞常准 ADS-B", "adsb_lol": "adsb.lol（�
 @router.get("/adsb/nearby")
 async def nearby(
     airport: str = Query(..., description="IATA / ICAO"),
-    radius_km: float = 30,
+    radius_km: float = 100,
     refresh: bool = False,
 ):
     ap = airports_repo.resolve(airport)
@@ -30,7 +30,7 @@ async def nearby(
         raise HTTPException(404, f"找不到机场 {airport}")
     info = airports_repo.public(ap)
     iata = info["iata"] or info["icao"]
-    radius_m = int(max(5, min(radius_km, 200)) * 1000)
+    radius_m = int(max(10, min(radius_km, 300)) * 1000)
 
     providers = [p for p in registry.for_capability("adsb") if p.configured()]
     if not providers:

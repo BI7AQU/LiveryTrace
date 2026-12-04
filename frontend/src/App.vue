@@ -12,6 +12,7 @@ const ALL_NAV = [
   { to: '/', label: '看板', key: 'dashboard', admin: false },
   { to: '/catalog', label: '图鉴', key: 'catalog', admin: false },
   { to: '/spots', label: '机位', key: 'spots', admin: false },
+  { to: '/airspace', label: '空域', key: 'airspace', admin: false },
   { to: '/liveries', label: '涂装库', key: 'liveries', admin: true },
   { to: '/logs', label: '日志', key: 'logs', admin: true },
   { to: '/settings', label: '设置', key: 'settings', admin: true },

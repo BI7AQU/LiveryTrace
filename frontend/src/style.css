@@ -942,3 +942,25 @@ table.data tbody tr:hover td { background: #fafbfd; }
   white-space: nowrap;
 }
 .app-footer .mono { font-family: var(--mono); color: var(--text-3); }
+
+/* ------------------------------------------------- airspace map */
+.air-plane {
+  position: relative;
+  width: 26px; height: 26px;
+  color: #6b7482;
+  cursor: pointer;
+}
+.air-plane svg { width: 18px; height: 18px; display: block; margin: 2px auto 0; }
+.air-plane span {
+  position: absolute; left: 50%; top: 20px; transform: translateX(-50%);
+  font-size: 9.5px; line-height: 1.1; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.86); padding: 0 3px;
+  color: var(--text-2); font-family: var(--mono);
+}
+.air-plane.painted { color: #c2410c; font-weight: 700; }
+.air-plane.painted span { color: #9a3412; background: #fff3e8; }
+.air-plane.on { filter: drop-shadow(0 0 0.35rem rgba(20, 104, 173, 0.55)); }
+.air-hub {
+  width: 10px; height: 10px; background: var(--accent);
+  border: 2px solid #fff; box-shadow: 0 0 0 1px var(--accent);
+}

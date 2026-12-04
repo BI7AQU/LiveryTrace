@@ -31,6 +31,15 @@ const tz = computed(() => data.value?.timezone || airport.value?.timezone || 'As
 const grouped = computed(() => {
   const rows = visibleRows.value
   if (sortMode.value !== 'time') return [{ key: 'flat', label: '', rows }]
+  // 同时看到达与起飞时，先按起降分成两组，组内仍按时间
+  if (direction.value === 'both') {
+    const arr = rows.filter((r) => r.mode === 'arr')
+    const dep = rows.filter((r) => r.mode === 'dep')
+    const out: { key: string; label: string; rows: FlightRow[] }[] = []
+    if (arr.length) out.push({ key: 'arr', label: '到达（落地）', rows: arr })
+    if (dep.length) out.push({ key: 'dep', label: '起飞（离港）', rows: dep })
+    if (out.length) return out
+  }
   const groups: { key: string; label: string; rows: FlightRow[] }[] = []
   for (const row of rows) {
     const t = row.time_utc ? fmtTime(row.time_utc, tz.value) : '—'

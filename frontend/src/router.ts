@@ -4,6 +4,7 @@ import Liveries from './views/Liveries.vue'
 import Settings from './views/Settings.vue'
 import Logs from './views/Logs.vue'
 import Spots from './views/Spots.vue'
+import Airspace from './views/Airspace.vue'
 import Catalog from './views/Catalog.vue'
 import Login from './views/Login.vue'
 import { canWrite, loadAuth, loadSettings, state } from './store'
@@ -14,6 +15,7 @@ const router = createRouter({
     { path: '/', name: 'dashboard', component: Dashboard },
     { path: '/catalog', name: 'catalog', component: Catalog },
     { path: '/spots', name: 'spots', component: Spots },
+    { path: '/airspace', name: 'airspace', component: Airspace },
     { path: '/liveries', name: 'liveries', component: Liveries, meta: { admin: true } },
     { path: '/logs', name: 'logs', component: Logs, meta: { admin: true } },
     { path: '/settings', name: 'settings', component: Settings, meta: { admin: true } },

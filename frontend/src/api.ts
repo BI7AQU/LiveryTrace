@@ -38,6 +38,7 @@ export const api = {
   health: () => request<any>('/health'),
   searchAirports: (q: string) =>
     request<{ results: any[] }>(`/airports/search${qs({ q, limit: 12 })}`),
+  airport: (code: string) => request<any>(`/airports/${encodeURIComponent(code)}`),
   board: (p: {
     airport: string
     date?: string
