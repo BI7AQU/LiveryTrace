@@ -212,9 +212,6 @@ onMounted(async () => {
     <div class="spread lib-head">
       <div class="lib-intro">
         <h1 class="page-title">涂装库</h1>
-        <div class="muted tiny">
-          预测的根基：{{ rows.length }} 条已登记注册号。看到新彩绘随时补录，之后该机再出现时看板会自动标红。
-        </div>
       </div>
       <div class="row lib-actions">
         <input v-model="q" class="input lib-search" style="width: 220px" placeholder="注册号 / 涂装 / 航司" @keyup.enter="load" />
@@ -310,9 +307,6 @@ onMounted(async () => {
           <button class="btn primary" :disabled="saving" @click="save">
             <i v-if="saving" class="spinner"></i>{{ saving ? '保存中' : '保存' }}
           </button>
-          <p class="tiny muted" style="margin: 0">
-            保存后，该注册号出现在任何机场的时刻表里都会被判为「确认彩绘」。
-          </p>
         </div>
       </div>
     </div>

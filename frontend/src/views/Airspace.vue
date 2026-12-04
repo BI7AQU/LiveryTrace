@@ -19,6 +19,10 @@ const loading = ref(false)
 const error = ref('')
 const data = ref<any>(null)
 const selected = ref('')
+const codeMode = ref<'iata' | 'icao'>(
+  (localStorage.getItem('lt.flightCode') as 'iata' | 'icao') || 'iata',
+)
+watch(codeMode, (v) => localStorage.setItem('lt.flightCode', v))
 let timer: number | undefined
 
 const presets = computed<MapPreset[]>(() => state.presets)
@@ -26,6 +30,13 @@ const preset = computed<MapPreset>(() =>
   presets.value.find((p) => p.id === presetId.value) || currentPreset(),
 )
 const aircraft = computed<any[]>(() => data.value?.aircraft || [])
+function codeOf(a: any): string {
+  return (codeMode.value === 'iata' ? a.flight_iata : a.flight_icao)
+    || a.flight_no || a.reg || a.hex || '—'
+}
+const aircraftView = computed<any[]>(() =>
+  aircraft.value.map((a) => ({ ...a, display_no: codeOf(a) })),
+)
 const matched = computed<any[]>(() => data.value?.matched_aircraft || [])
 const updated = computed(() => {
   const ts = data.value?.generated_at
@@ -110,7 +121,6 @@ watch(presetId, (id) => {
     <div class="spread">
       <div>
         <h1 class="page-title">当前空域</h1>
-        <div class="tiny muted">以机场为中心 {{ radiusLabel }} 内的在空飞机，自动匹配涂装库</div>
       </div>
       <div class="row air-controls">
         <AirportPicker :model-value="airport" @update:model-value="pick" />
@@ -127,6 +137,10 @@ watch(presetId, (id) => {
           <option v-for="s in INTERVAL_CHOICES.filter((x) => x > 0)" :key="s" :value="s">
             每 {{ s }} 秒
           </option>
+        </select>
+        <select v-model="codeMode" class="input air-select" title="航班号显示方式">
+          <option value="iata">IATA</option>
+          <option value="icao">ICAO</option>
         </select>
         <select v-model="presetId" class="input air-select" title="地图图层">
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.label }}</option>
@@ -146,7 +160,7 @@ watch(presetId, (id) => {
       <section class="card air-map-card">
         <AirspaceMap
           :airport="airport"
-          :aircraft="aircraft"
+          :aircraft="aircraftView"
           :radius-km="radius"
           :preset="preset"
           :selected="selected"
@@ -169,7 +183,7 @@ watch(presetId, (id) => {
         </div>
         <div class="card-body air-side-body">
           <div v-if="!matched.length" class="tiny muted">
-            {{ aircraft.length ? '范围内暂未匹配到彩绘机。' : '范围内暂未收到飞机（社区覆盖可能稀疏）。' }}
+            {{ aircraft.length ? '范围内暂未匹配到彩绘机。' : '范围内暂未收到飞机。' }}
           </div>
           <ul v-else class="air-list">
             <li
@@ -179,13 +193,13 @@ watch(presetId, (id) => {
               @click="focusOn(a)"
             >
               <div class="air-list-main">
-                <b class="mono">{{ a.reg || a.hex || '—' }}</b>
-                <span class="tiny muted">{{ a.flight_no }}</span>
+                <b class="mono">{{ codeOf(a) }}</b>
+                <span class="tiny muted">{{ a.reg || a.hex || '—' }}</span>
                 <span v-if="a.confidence === 'predicted'" class="chip">推测</span>
               </div>
               <div class="air-list-sub">
+                <span v-if="a.airline" class="muted">{{ a.airline }} · </span>
                 {{ a.match?.paint_name || '彩绘机' }}
-                <span v-if="a.match?.airline" class="muted"> · {{ a.match.airline }}</span>
               </div>
               <div class="air-list-meta tiny muted mono">
                 {{ Math.round(a.distance_km) }} km · FL{{ Math.round((a.alt_baro || a.alt || 0) / 100) }} ·

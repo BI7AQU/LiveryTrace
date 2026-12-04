@@ -10,15 +10,15 @@ const isLogin = computed(() => route.name === 'login')
 
 const ALL_NAV = [
   { to: '/', label: '看板', key: 'dashboard', admin: false },
+  { to: '/airspace', label: '空域', key: 'airspace', admin: false },
   { to: '/catalog', label: '图鉴', key: 'catalog', admin: false },
   { to: '/spots', label: '机位', key: 'spots', admin: false },
-  { to: '/airspace', label: '空域', key: 'airspace', admin: false },
   { to: '/liveries', label: '涂装库', key: 'liveries', admin: true },
   { to: '/logs', label: '日志', key: 'logs', admin: true },
   { to: '/settings', label: '设置', key: 'settings', admin: true },
 ]
 
-// 只读账号只看四个公开页；其余入口不出现
+// 只读账号只能看看板/空域/图鉴/机位；管理页不出现
 const navItems = computed(() =>
   ALL_NAV.filter((item) => !item.admin || canWrite()),
 )

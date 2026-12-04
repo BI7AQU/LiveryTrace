@@ -26,7 +26,7 @@ services:
       # 登录鉴权：默认开启，首次启动为 admin / admin，登录后在设置页修改；
       # 只在本机调试时可设为 off
       LT_AUTH: ${LT_AUTH:-on}
-      LT_VERSION: ${LT_VERSION:-1.3.3}
+      LT_VERSION: ${LT_VERSION:-2.2.1}
       # Cookie 签名密钥，留空会自动生成并存进 data/config.json
       LT_SECRET: ${LT_SECRET:-}
       # 所有密钥也可以只在这里给，设置页会显示留空；二选一即可

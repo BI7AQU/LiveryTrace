@@ -42,7 +42,7 @@ function buildTiles() {
 function planeIcon(a: any, on: boolean): L.DivIcon {
   const heading = Number(a.heading || 0)
   const painted = !!a.match
-  const label = a.flight_no || a.reg || a.hex || ''
+  const label = a.display_no || a.flight_no || a.reg || a.hex || ''
   return L.divIcon({
     className: '',
     iconSize: [26, 26],

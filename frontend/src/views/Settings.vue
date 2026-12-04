@@ -208,7 +208,6 @@ const keyField = computed(() => state.presets.find((p) => p.id === preset.value)
     <div class="spread">
       <div>
         <h1 class="page-title">设置</h1>
-        <div class="muted tiny">数据源、密钥与地图底图都保存在容器的数据卷，重建镜像不会丢。</div>
       </div>
       <div class="row">
         <span v-if="dirty" class="tiny" style="color: var(--gold)">有未保存的修改</span>
@@ -333,7 +332,7 @@ const keyField = computed(() => state.presets.find((p) => p.id === preset.value)
     <section class="card">
       <div class="card-head">
         数据源
-        <span class="tiny muted" style="margin-left: auto">优先级数字越小越先用；失败自动降级</span>
+
       </div>
       <div class="card-body">
         <div class="provider-grid">

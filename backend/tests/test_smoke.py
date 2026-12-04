@@ -289,48 +289,6 @@ class PaintedTests(unittest.TestCase):
             painted.load(force=True)
 
 
-class VfMcpTests(unittest.TestCase):
-    """Parser only — the live MCP endpoint needs a paid API key."""
-
-    def test_parse_flight_list(self):
-        import datetime as dt
-
-        from app.providers.schedule_vf_mcp import VfMcpSchedule
-
-        provider = VfMcpSchedule({"enabled": True, "timeout": 5, "api_key": "x"})
-        payload = ('{"data":[{"fnum":"MU2157","airline":"东方航空","dep":"SHA",'
-                   '"arr":"PVG","sta":"11:05","std":"08:35","craftType":"A320",'
-                   '"status":"计划"}]}')
-        rows = provider._parse(payload, None, "arr", "PVG")
-        self.assertEqual(len(rows), 1)
-        row = rows[0]
-        self.assertEqual(row.flight_no, "MU2157")
-        self.assertEqual(row.mode, "arr")
-        self.assertEqual(row.other_iata, "SHA")
-        self.assertEqual(row.type, "A320")
-        self.assertIsNotNone(row.time_utc)
-        self.assertGreater(row.time_utc, int(dt.datetime(2026, 1, 1).timestamp()))
-
-    def test_parse_accepts_structured_and_wrapped_text(self):
-        from app.providers.schedule_vf_mcp import VfMcpSchedule
-
-        provider = VfMcpSchedule({"enabled": True, "timeout": 5, "api_key": "x"})
-        structured = {"flights": [{"flightNo": "CA1883", "dep": "PEK", "arr": "PVG",
-                                   "planArrTime": "2026-12-02 10:20"}]}
-        rows = provider._parse("", structured, "arr", "PVG")
-        self.assertEqual(rows[0].flight_no, "CA1883")
-        wrapped = "查询结果如下：\n```json\n" + \
-                  '{"list":[{"fnum":"HU7605","dep":"PEK","arr":"PVG"}]}' + "\n```"
-        rows2 = provider._parse(wrapped, None, "arr", "PVG")
-        self.assertEqual(rows2[0].flight_no, "HU7605")
-
-    def test_mcp_requires_key(self):
-        from app.providers.schedule_vf_mcp import VfMcpSchedule
-
-        provider = VfMcpSchedule({"enabled": True, "timeout": 5, "api_key": ""})
-        self.assertFalse(provider.configured())
-
-
 class JsonExtractionTests(unittest.TestCase):
     """Relay preambles echo the request URL, which contains brackets."""
 

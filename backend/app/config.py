@@ -45,13 +45,6 @@ PROVIDER_CATALOG: dict[str, dict[str, Any]] = {
                 "也可填含 {url} 占位符的中转地址。",
         "fields": ["base_url", "proxy", "pages"],
     },
-    "schedule_vf_mcp": {
-        "label": "飞常准 Aviation MCP 时刻表",
-        "capability": "schedule",
-        "requires_key": True,
-        "hint": "ai.variflight.com 的 MCP 时刻表（按机场查当日直飞），需 API Key，按积分计费。",
-        "fields": ["base_url", "api_key", "limit"],
-    },
     "photo_planespotters": {
         "label": "Planespotters 机照",
         "capability": "photo",
@@ -119,11 +112,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "base_url": "https://api.flightradar24.com/common/v1/airport.json",
             "proxy": "https://r.jina.ai/",
         },
-        "schedule_vf_mcp": {
-            "enabled": True, "priority": 5, "timeout": 30,
-            "base_url": "https://ai.variflight.com/servers/aviation/mcp",
-            "api_key": "", "limit": 100,
-        },
         "photo_planespotters": {
             "enabled": True, "priority": 10, "timeout": 25,
             "base_url": "https://api.planespotters.net/pub/photos/reg/",
@@ -159,7 +147,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
 ENV_OVERRIDES: dict[str, tuple[str, ...]] = {
     "LT_DATA_DIR": (),
     "LT_SECRET": ("auth", "secret"),
-    "VARIFLIGHT_AI_KEY": ("providers", "schedule_vf_mcp", "api_key"),
     "VARIFLIGHT_ADSB_CLIENT_ID": ("providers", "variflight_adsb", "client_id"),
     "VARIFLIGHT_ADSB_SECRET_KEY": ("providers", "variflight_adsb", "secret_key"),
     "TIANDITU_KEY": ("map", "tianditu_key"),
@@ -211,7 +198,7 @@ def ensure_dirs() -> None:
         p.mkdir(parents=True, exist_ok=True)
 
 
-CONFIG_VERSION = 8
+CONFIG_VERSION = 11
 FR24_FEED_BASE = "https://api.flightradar24.com/common/v1/airport.json"
 FR24_DEFAULT_PROXY = "https://r.jina.ai/"
 
@@ -225,6 +212,9 @@ def _migrate_stored(cfg: dict[str, Any], stored: dict[str, Any]) -> bool:
         ``browser`` field is dropped so nothing tries a direct request.
     v8: the offline demo timetable ("示例时刻表") is removed; a board without any
         working source now reports the failure instead of showing fake flights.
+    v9: Variflight MCP moved to cmcp.variflight.com (Bearer auth).
+    v11: the MCP timetable provider is removed entirely; drop it from stored
+        configs so nothing tries to call it.
     """
     version = int((stored.get("_meta") or {}).get("version") or 1)
     if version >= CONFIG_VERSION:
@@ -235,6 +225,14 @@ def _migrate_stored(cfg: dict[str, Any], stored: dict[str, Any]) -> bool:
                  if pid.startswith("track_") or pid == "schedule_demo"]:
         providers_cfg.pop(gone, None)
     (cfg.get("general") or {}).pop("track_ttl", None)
+
+    # catalog metadata never belonged in the stored config
+    for entry in providers_cfg.values():
+        if isinstance(entry, dict):
+            for junk in ("label", "hint", "capability", "requires_key", "fields"):
+                entry.pop(junk, None)
+
+    providers_cfg.pop("schedule_vf_mcp", None)
 
     fr24 = providers_cfg.get("schedule_fr24")
     if isinstance(fr24, dict):

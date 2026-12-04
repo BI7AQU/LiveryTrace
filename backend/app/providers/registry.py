@@ -7,13 +7,11 @@ from .. import config
 from .base import Provider
 from .photo_planespotters import PlanespottersPhoto
 from .schedule_fr24 import Fr24Schedule
-from .schedule_vf_mcp import VfMcpSchedule
 from .adsb_lol import AdsbLolLive
 from .variflight_adsb import VariflightAdsb
 
 _CLASSES: dict[str, type[Provider]] = {
     Fr24Schedule.id: Fr24Schedule,
-    VfMcpSchedule.id: VfMcpSchedule,
     VariflightAdsb.id: VariflightAdsb,
     AdsbLolLive.id: AdsbLolLive,
     PlanespottersPhoto.id: PlanespottersPhoto,

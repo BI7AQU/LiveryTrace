@@ -45,12 +45,6 @@ const topAirlines = computed(() => {
     .map(([name, n]) => ({ name, n }))
 })
 
-const snapshotLabel = computed(() => {
-  const snap = data.value?.snapshot
-  if (snap?.present && snap.fetched_at) return `补充快照 ${snap.fetched_at}`
-  return '未含航班计划'
-})
-
 const coverageLine = computed(() => {
   const c = data.value?.coverage
   if (!c) return ''
@@ -61,12 +55,6 @@ const stageSrc = computed(() => (imgFailed.value ? '' : current.value?.image_url
 
 const syncing = ref(false)
 const syncNote = ref('')
-
-const cacheLabel = computed(() => {
-  const c = data.value?.cache
-  if (!c?.fetched_at) return '名录为内置快照，尚未与官网同步'
-  return `名录已同步 ${c.fetched_at.replace('T', ' ').slice(0, 16)} · 官网 ${c.items} 条`
-})
 
 async function pushToRegistry() {
   if (syncing.value) return
@@ -234,11 +222,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="eyebrow">LIVERY CATALOG · 彩绘机图鉴</div>
       <h1>把机身<br /><em>当画布</em></h1>
       <p class="sub">{{ coverageLine }}</p>
-      <p class="prov">
-        图片与名称来自
-        <a :href="data?.source || 'https://cmcp.variflight.com/cases/painted-aircraft/'" target="_blank" rel="noreferrer">飞常准彩绘机图库</a>
-        · {{ snapshotLabel }}
-      </p>
       <div v-if="canWrite()" class="cat-sync">
         <button class="cat-sync-btn" :disabled="syncing" @click="syncCatalog">
           <i v-if="syncing" class="spinner dark small"></i>
@@ -253,7 +236,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </svg>
           写入本地涂装库
         </button>
-        <span class="cat-sync-note">{{ syncNote || cacheLabel }}</span>
+        <span v-if="syncNote" class="cat-sync-note">{{ syncNote }}</span>
       </div>
     </header>
 
@@ -379,22 +362,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
     </template>
 
-    <footer class="cat-foot">
-      <div class="foot-block">
-        <b>来源</b>
-        <p>
-          <a :href="data?.source || 'https://cmcp.variflight.com/cases/painted-aircraft/'" target="_blank" rel="noreferrer">飞常准彩绘机图库</a>
-          · 快照 {{ data?.generated_at || '—' }} ·
-          <a href="https://www.airliners.net/" target="_blank" rel="noreferrer">airliners.net</a>
-          可核对
-        </p>
-      </div>
-      <div class="foot-block">
-        <b>图片</b>
-        <p>外链原图，版权归原摄影师 / 平台；不把概念图当实拍。</p>
-      </div>
-    </footer>
-
     <div v-if="detailOpen && current" class="cat-modal" @click.self="closeDetail">
       <div class="cat-sheet" role="dialog" aria-modal="true" :aria-label="`${current.reg} ${current.name} 详情`">
         <button ref="closeBtn" class="cat-close" aria-label="关闭详情" @click="closeDetail">
@@ -499,9 +466,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .cat-head h1 em { font-style: normal; color: var(--cat-cyan); }
 .sub { margin: 12px 0 0; font-size: 13px; color: var(--cat-dim); letter-spacing: 0.08em; }
-.prov { margin: 6px 0 0; font-size: 11.5px; color: #6f747c; }
-.prov a, .cat-foot a { color: #8fc9e8; text-decoration: none; }
-.prov a:hover, .cat-foot a:hover { text-decoration: underline; }
 
 .cat-sync { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .cat-sync-btn {
@@ -624,11 +588,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .cat-thumb.on { opacity: 1; border-color: var(--cat-cyan); transform: translateY(-2px); box-shadow: 0 6px 16px -8px rgba(47, 182, 232, 0.6); }
 .thumb-ph { display: grid; place-items: center; height: 100%; font-size: 10px; color: #6f747c; }
 
-.cat-foot {
-  max-width: 1080px; margin: 26px auto 0; display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;
-  border-top: 1px solid #1c1e22; padding-top: 20px;
-}
 .foot-block b { display: block; font-size: 12px; letter-spacing: 0.08em; color: #cfd2d7; }
 .foot-block p { margin: 6px 0 0; font-size: 11.5px; line-height: 1.7; color: #74787f; }
 

@@ -6,7 +6,7 @@ import time
 from fastapi import APIRouter, HTTPException, Query
 
 from .. import db, net
-from ..data import airports_repo
+from ..data import airlines, airports_repo
 from ..errors import ProviderError
 from ..providers import registry
 from ..services import painted
@@ -114,7 +114,17 @@ async def nearby(
                          "image_url": "", "source": "livery_db"}
             if match:
                 confidence = "predicted"
-        aircraft.append({**row, "match": match, "confidence": confidence})
+        codes = airlines.parse_callsign(row.get("flight_no") or "")
+        aircraft.append({
+            **row,
+            "flight_icao": codes["flight_icao"],
+            "flight_iata": codes["flight_iata"],
+            "airline_icao": codes["airline_icao"],
+            "airline_iata": codes["airline_iata"],
+            "airline": codes["airline_name"],
+            "match": match,
+            "confidence": confidence,
+        })
 
     matched = [a for a in aircraft if a["match"]]
     matched.sort(key=lambda a: (a["confidence"] != "confirmed", a["distance_km"]))
@@ -132,7 +142,7 @@ async def nearby(
         "note": (
             f"位置与高度来自 {SOURCE_LABEL.get(used, used)}；注册号缺失时用本地航班号历史推断，"
             "会标注为「推测」。" if matched else
-            (f"{SOURCE_LABEL.get(used, used)} 当前范围内没有收到任何飞机（社区覆盖可能稀疏），"
+            (f"{SOURCE_LABEL.get(used, used)} 当前范围内没有收到任何飞机，"
              "不代表没有彩绘机。"
              if not aircraft else "当前范围内没有匹配到彩绘机。")
         ),

@@ -101,9 +101,6 @@ onBeforeUnmount(() => window.clearInterval(timer))
     <div class="page-head">
       <div>
         <h1 class="page-title">API 拉取日志</h1>
-        <p class="page-sub">
-          每一次向上游数据源发起的请求都在这里：状态码、耗时、体积与失败原因。排查「为什么没数据」先看这里。
-        </p>
       </div>
       <div class="row">
         <label class="switch">
@@ -136,7 +133,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
     <section class="card">
       <div class="card-head">
         过滤器
-        <span class="tiny muted" style="margin-left: auto">最多保留最近 3000 条</span>
+
       </div>
       <div class="card-body">
         <div class="row" style="gap: 10px; flex-wrap: wrap">

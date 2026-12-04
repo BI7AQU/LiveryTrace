@@ -131,7 +131,6 @@ watch(airport, (a) => {
     <div class="page-head">
       <div>
         <h1 class="page-title">跑道与机位</h1>
-        <p class="page-sub">实时风向判断使用跑道；机位自己在地图上标。</p>
       </div>
       <div class="row">
         <div style="width: 260px"><AirportPicker v-model="airport" /></div>
@@ -287,7 +286,6 @@ watch(airport, (a) => {
             </div>
           </section>
 
-          <p class="tiny muted safety">遵守机场围界与安保规定，勿进入跑道、滑行道。</p>
         </aside>
       </div>
     </template>
