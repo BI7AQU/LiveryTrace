@@ -53,17 +53,10 @@ const reasons = computed(() =>
         <span class="chip">{{ flight.type || '机型未知' }}</span>
         <span v-if="flight.reg" class="chip mono">{{ flight.reg }}</span>
         <span v-else-if="flight.predicted_reg" class="chip mono">预测 {{ flight.predicted_reg }}</span>
+        <span v-if="watched" class="chip user-watch">用户关注</span>
       </div>
 
       <div class="flight-sub">
-        <svg
-          v-if="watched"
-          class="watch-star"
-          width="13" height="13" viewBox="0 0 24 24" fill="currentColor"
-          aria-label="关注的航司"
-        >
-          <path d="M12 2.6l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z" />
-        </svg>
         <span>{{ flight.airline || '航司未知' }}</span>
         <span class="badge" :class="flight.mode">{{ modeLabel(flight.mode) }}</span>
         <b class="mono other-code">{{ flight.other_iata || '—' }}</b>

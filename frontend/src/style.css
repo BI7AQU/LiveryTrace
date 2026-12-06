@@ -973,8 +973,8 @@ table.data tbody tr:hover td { background: #fafbfd; }
   border: 2px solid #fff; box-shadow: 0 0 0 1px var(--accent);
 }
 
-/* 关注的航司：只用一个星标，不写文字 */
-.watch-star { color: #d97706; flex: none; }
+/* 关注的航司：文字标签，和彩绘徽章同一行 */
+.chip.user-watch { background: #fdf3e3; color: #a05a0f; border-color: #f0d9b5; }
 
 /* 方向由「进港 / 出港」标签表达，这里只放对方机场码 */
 .other-code { font-size: 11.5px; color: var(--text-2); }

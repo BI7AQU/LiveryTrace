@@ -49,7 +49,8 @@ async def board(
         day = _local_today(tz)
 
     net.set_context(f"看板 {iata} {day.isoformat()}")
-    cache_key = f"board:{iata}:{day.isoformat()}:{direction}"
+    # 版本前缀：结构调整后旧缓存自动失效（2.3.0 起航班带 airline_iata/icao）
+    cache_key = f"board:v2:{iata}:{day.isoformat()}:{direction}"
     if not refresh:
         cached = db.cache_get(cache_key)
         if cached:

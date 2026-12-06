@@ -100,8 +100,9 @@ const visibleRows = computed(() => {
     rows.sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
   }
   // 只在浏览器里过滤，命中即时、不打后端；tier=normal 为常规航班
+  // 关注的航司始终保留：否则「只看彩绘」会把它的普通航班藏起来，看着像没生效
   if (onlySpecial.value) {
-    return rows.filter((f) => f.tier && f.tier !== 'normal')
+    return rows.filter((f) => (f.tier && f.tier !== 'normal') || isWatched(f))
   }
   return rows
 })
