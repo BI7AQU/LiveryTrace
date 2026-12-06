@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import os
 import threading
 from pathlib import Path
@@ -200,7 +201,7 @@ def ensure_dirs() -> None:
         p.mkdir(parents=True, exist_ok=True)
 
 
-CONFIG_VERSION = 11
+CONFIG_VERSION = 12
 FR24_FEED_BASE = "https://api.flightradar24.com/common/v1/airport.json"
 FR24_DEFAULT_PROXY = "https://r.jina.ai/"
 
@@ -217,6 +218,8 @@ def _migrate_stored(cfg: dict[str, Any], stored: dict[str, Any]) -> bool:
     v9: Variflight MCP moved to cmcp.variflight.com (Bearer auth).
     v11: the MCP timetable provider is removed entirely; drop it from stored
         configs so nothing tries to call it.
+    v12: watched airlines must be two-letter IATA codes; three-letter ICAO
+        entries are dropped from existing configs.
     """
     version = int((stored.get("_meta") or {}).get("version") or 1)
     if version >= CONFIG_VERSION:
@@ -235,6 +238,13 @@ def _migrate_stored(cfg: dict[str, Any], stored: dict[str, Any]) -> bool:
                 entry.pop(junk, None)
 
     providers_cfg.pop("schedule_vf_mcp", None)
+
+    general = cfg.get("general") or {}
+    watched = general.get("watch_airlines")
+    if isinstance(watched, list):
+        codes = {str(x).strip().upper() for x in watched}
+        general["watch_airlines"] = sorted(c for c in codes if re.fullmatch(r"[A-Z0-9]{2}", c))
+    cfg["general"] = general
 
     fr24 = providers_cfg.get("schedule_fr24")
     if isinstance(fr24, dict):
@@ -284,6 +294,13 @@ def save(patch: dict[str, Any]) -> dict[str, Any]:
     global _cache
     with _lock:
         cfg = _deep_merge(load(), patch or {})
+        # 关注航司只接受两位 IATA 码；三字码/脏值一律丢弃
+        general = cfg.get("general") or {}
+        raw = general.get("watch_airlines") or []
+        if isinstance(raw, list):
+            codes = {str(x).strip().upper() for x in raw}
+            general["watch_airlines"] = sorted(c for c in codes if re.fullmatch(r"[A-Z0-9]{2}", c))
+        cfg["general"] = general
         ensure_dirs()
         tmp = CONFIG_PATH.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")

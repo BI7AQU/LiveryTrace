@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { canWrite, loadSettings, notify, setUser, state } from '../store'
 import type { ProviderInfo, UserRow } from '../types'
@@ -9,18 +9,40 @@ const saving = ref(false)
 const testing = reactive<Record<string, { ok: boolean; message: string; ms: number } | 'loading'>>({})
 const dirty = ref(false)
 
-const watchText = computed(() => {
-  const list = draft.value?.general?.watch_airlines
-  return Array.isArray(list) ? list.join(', ') : ''
-})
+const watchInput = ref('')
+
+// draft 重新加载（保存成功）后回填清洗过的值
+watch(
+  draft,
+  (d) => {
+    const list = d?.general?.watch_airlines
+    watchInput.value = Array.isArray(list) ? list.join(', ') : ''
+  },
+  { immediate: true },
+)
+
+const CODE_RE = /^[A-Z0-9]{2}$/
 
 function setWatch(value: string) {
   const list = value
-    .split(/[,，\s]+/)
+    .split(/[,，\s、]+/)
     .map((x) => x.trim().toUpperCase())
     .filter(Boolean)
-  draft.value.general.watch_airlines = Array.from(new Set(list))
+  // 只接受两位 IATA 码，三字码（ICAO）一律忽略
+  draft.value.general.watch_airlines = Array.from(new Set(list.filter((x) => CODE_RE.test(x))))
   markDirty()
+}
+
+function checkWatch() {
+  const bad = value2codes(watchInput.value).filter((x) => !CODE_RE.test(x))
+  if (bad.length) notify(`只支持两位 IATA 码，已忽略 ${bad.join('、')}`, 'error')
+}
+
+function value2codes(value: string): string[] {
+  return value
+    .split(/[,，\s、]+/)
+    .map((x) => x.trim().toUpperCase())
+    .filter(Boolean)
 }
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -451,12 +473,13 @@ const keyField = computed(() => state.presets.find((p) => p.id === preset.value)
             <input v-model.number="draft.general.board_ttl" class="input" type="number" @input="markDirty" />
           </div>
           <div class="field" style="flex: 1 1 240px">
-            <label>关注航司（IATA/ICAO，逗号分隔）</label>
+            <label>关注航司（两位 IATA 码）</label>
             <input
+              v-model="watchInput"
               class="input mono"
-              :value="watchText"
-              placeholder="OZ, CX, NH"
-              @input="setWatch(($event.target as HTMLInputElement).value)"
+              placeholder="OZ, KE"
+              @input="setWatch(watchInput)"
+              @blur="checkWatch()"
             />
           </div>
           <div class="field" style="flex: 0 0 auto">

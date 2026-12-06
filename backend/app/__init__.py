@@ -5,4 +5,4 @@ be bumped without touching source; it falls back to the packaged default.
 """
 import os
 
-__version__ = os.environ.get("LT_VERSION") or "2.3.2"
+__version__ = os.environ.get("LT_VERSION") or "2.3.3"

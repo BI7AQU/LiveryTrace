@@ -34,10 +34,13 @@ const watchOn = computed(() => !!(state.config?.general as any)?.watch_enabled)
 
 function isWatched(f: FlightRow): boolean {
   if (!watchOn.value || !watchSet.value.size) return false
+  // 只按航司代码精确匹配：IATA 两位或 ICAO 三位
   if (f.airline_iata && watchSet.value.has(f.airline_iata.toUpperCase())) return true
   if (f.airline_icao && watchSet.value.has(f.airline_icao.toUpperCase())) return true
-  const name = (f.airline || '').toUpperCase()
-  return !!name && [...watchSet.value].some((c) => name.includes(c))
+  // 中文名要求完全相同，不再做子串匹配（"KE" 去 match 英文名会误伤）
+  const name = (f.airline || '').trim()
+  if (!name) return false
+  return [...watchSet.value].some((c) => /[\u4e00-\u9fa5]/.test(c) && name === c)
 }
 
 const tz = computed(() => data.value?.timezone || airport.value?.timezone || 'Asia/Shanghai')
