@@ -50,7 +50,7 @@ async def board(
 
     net.set_context(f"看板 {iata} {day.isoformat()}")
     # 版本前缀：结构调整后旧缓存自动失效（2.3.0 起航班带 airline_iata/icao）
-    cache_key = f"board:v2:{iata}:{day.isoformat()}:{direction}"
+    cache_key = f"board:v3:{iata}:{day.isoformat()}:{direction}"
     if not refresh:
         cached = db.cache_get(cache_key)
         if cached:
@@ -76,6 +76,9 @@ async def board(
         codes = airlines.parse_callsign(f.get("flight_no") or "")
         f["airline_iata"] = codes["airline_iata"]
         f["airline_icao"] = codes["airline_icao"]
+        # 看板统一用两位 IATA 航班号（上游偶尔给 ICAO 三字码，如 CYZ263 → 8Y263）
+        if codes["flight_iata"]:
+            f["flight_no"] = codes["flight_iata"]
     total = len(scored)
     if only_special:
         scored = [f for f in scored if f["tier"] != "normal"]
