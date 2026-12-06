@@ -21,6 +21,7 @@ const emit = defineEmits<{ (e: 'pick', lat: number, lon: number): void }>()
 
 const el = ref<HTMLDivElement | null>(null)
 let map: L.Map | null = null
+let ro: ResizeObserver | null = null
 let tile: L.TileLayer | null = null
 const runwayLayer = L.layerGroup()
 const spotLayer = L.layerGroup()
@@ -130,6 +131,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  ro?.disconnect()
+  ro = null
   map?.remove()
   map = null
 })
@@ -157,7 +160,6 @@ function gcj02ToWgs84(lat: number, lon: number): [number, number] {
     <div ref="el" style="height: 100%; width: 100%"></div>
     <div class="map-hint">
       <span class="row" style="gap: 12px">
-        <span class="row" style="gap: 4px"><i class="dot" style="background: #a32d2d"></i>我的机位</span>
         <span class="row" style="gap: 4px"><i class="dot" style="background: #185fa5"></i>机场</span>
         <span v-if="picking" style="color: var(--accent); font-weight: 500">点击地图选点</span>
       </span>

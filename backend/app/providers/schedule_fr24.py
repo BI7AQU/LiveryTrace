@@ -9,6 +9,9 @@ placeholder is supported for query-style relays.
 from __future__ import annotations
 
 import datetime as dt
+from zoneinfo import ZoneInfo
+
+from ..data import airports_repo
 import time
 from typing import Any
 
@@ -63,8 +66,22 @@ class Fr24Schedule(Provider):
         self.last_route = "代理"
         return payload
 
+    @staticmethod
+    def _zone(iata: str):
+        """Airport-local zone: FR24's ``timestamp`` is understood in local time."""
+        try:
+            ap = airports_repo.resolve(iata)
+            # 原始记录没有时区字段，由 public() 按国家补出来
+            name = (airports_repo.public(ap).get("timezone") if ap else "") or "UTC"
+            return ZoneInfo(name)
+        except Exception:  # noqa: BLE001 - unknown tz must not break the fetch
+            return dt.timezone.utc
+
     async def fetch(self, iata: str, day: dt.date) -> list[ScheduleRow]:
-        noon = dt.datetime(day.year, day.month, day.day, 12, tzinfo=dt.timezone.utc)
+        # 用机场当地 12:00 作为锚点：直接用 UTC 12:00 会在 UTC+13/+14 偏移到次日，
+        # 在 UTC-12 偏移到前一日，导致检索到相邻日期的时刻表。
+        zone = self._zone(iata)
+        noon = dt.datetime(day.year, day.month, day.day, 12, tzinfo=zone)
         at = int(noon.timestamp())
         pages = max(1, min(int(self.cfg.get("pages") or 4), 10))
         rows: list[ScheduleRow] = []
@@ -74,7 +91,16 @@ class Fr24Schedule(Provider):
             rows.extend(batch)
             if len(batch) < 100 or page >= max(1, total):
                 break
-        return rows
+        # 丢弃落到相邻日期的行（红眼航班或上游跨日），避免看板“日期对但内容是前一天”
+        keep: list[ScheduleRow] = []
+        for row in rows:
+            if not row.time_utc:
+                keep.append(row)
+                continue
+            local = dt.datetime.fromtimestamp(row.time_utc, zone).date()
+            if local == day:
+                keep.append(row)
+        return keep
 
     # ---------------------------------------------------------------- parse
     @staticmethod

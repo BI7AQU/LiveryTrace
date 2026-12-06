@@ -97,12 +97,9 @@ export const api = {
   logStats: () => request<any>('/logs/stats'),
   clearLogs: () => request<any>('/logs', { method: 'DELETE' }),
 
-  // ---- runways / spots
+  // ---- runways
   runways: (code: string, p: { at?: string; refresh?: boolean } = {}) =>
     request<any>(`/airport/${code}/runways${qs(p)}`),
-  addSpot: (body: Record<string, unknown>) =>
-    request<any>('/spots', { method: 'POST', body: JSON.stringify(body) }),
-  deleteSpot: (id: number) => request<any>(`/spots/${id}`, { method: 'DELETE' }),
 
   // ---- settings
   settings: () => request<any>('/settings'),

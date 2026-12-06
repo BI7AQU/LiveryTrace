@@ -202,6 +202,9 @@ onMounted(async () => {
         index.value = match
         await nextTick()
         openDetail()
+      } else {
+        // 从空域跳过来但名录里没有这架：给个明确反馈，别静默停在列表
+        notify(`图鉴里还没有 ${presetReg}`, 'error')
       }
     }
   } catch (err: any) {

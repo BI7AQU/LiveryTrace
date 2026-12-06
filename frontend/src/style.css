@@ -566,7 +566,16 @@ table.data tbody tr:hover td { background: #fafbfd; }
 .progress i.error { background: var(--danger); }
 
 /* ============================================================ spots */
-.spots-layout { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 18px; align-items: start; }
+.spots-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 18px;
+  align-items: stretch;
+  /* 行高定死，两列才能真正同高；右列超出时内部滚动 */
+  height: 720px;
+}
+.spots-layout > aside { overflow-y: auto; padding-right: 2px; min-height: 0; }
+@media (max-height: 820px) { .spots-layout { height: 560px; } }
+.map-col { display: flex; flex-direction: column; min-height: 0; max-height: 100%; overflow: hidden; }
+.map-col > .spot-map { flex: 1 1 auto; min-height: 0; max-height: 100%; }
 .spot-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .spot-row { display: flex; align-items: flex-start; gap: 9px; padding: 8px 0; border-bottom: 1px dashed #edf0f4; }
 .spot-row:last-child { border-bottom: 0; }
@@ -754,6 +763,8 @@ table.data tbody tr:hover td { background: #fafbfd; }
 }
 @media (max-width: 1100px) {
   .board, .track-layout, .spots-layout { grid-template-columns: minmax(0, 1fr); }
+  .spots-layout { height: auto; }
+  .map-col > .spot-map { height: 420px; }
   .side { position: static; }
   .spot-columns { grid-template-columns: 1fr; }
   .login-page { grid-template-columns: 1fr; }
@@ -861,6 +872,7 @@ table.data tbody tr:hover td { background: #fafbfd; }
   .flight-actions .btn { padding: 5px 10px; }
 
   .spots-layout, .track-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .map-col > .spot-map { min-height: 0; }
   .spot-map, .map-wrap { height: 360px !important; }
   .provider-grid { grid-template-columns: 1fr; }
   .stat-row { grid-template-columns: 1fr 1fr; gap: 8px; }

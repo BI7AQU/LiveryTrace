@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { currentPreset, notify, state } from '../store'
 import type { Airport, MapPreset } from '../types'
@@ -8,6 +8,7 @@ import AirportPicker from '../components/AirportPicker.vue'
 import AirspaceMap from '../components/AirspaceMap.vue'
 
 const route = useRoute()
+const router = useRouter()
 const RADIUS_CHOICES = [50, 100, 150, 200]
 const INTERVAL_CHOICES = [0, 30, 60, 120, 300]
 
@@ -87,7 +88,13 @@ function restart() {
 }
 
 function focusOn(a: any) {
-  selected.value = a.reg || a.hex || a.flight_no
+  const reg = (a.reg || a.match?.reg || '').trim()
+  if (reg) {
+    // 有注册号就跳到图鉴详情，没有就先在地图上选中
+    router.push({ name: 'catalog', query: { reg } })
+    return
+  }
+  selected.value = a.hex || a.flight_no || ''
 }
 
 onMounted(async () => {

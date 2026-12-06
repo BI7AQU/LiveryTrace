@@ -2,8 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
-import { canWrite, currentPreset, notify, state } from '../store'
-import type { Airport, RunwayResponse, Spot } from '../types'
+import { currentPreset, notify, state } from '../store'
+import type { Airport, RunwayResponse } from '../types'
 import AirportPicker from '../components/AirportPicker.vue'
 import SpotMap from '../components/SpotMap.vue'
 
@@ -13,20 +13,12 @@ const airport = ref<Airport | null>(null)
 const data = ref<RunwayResponse | null>(null)
 const loading = ref(false)
 const error = ref('')
-const picking = ref(false)
-const picked = ref<{ lat: number; lon: number } | null>(null)
-const showForm = ref(false)
-const saving = ref(false)
 const at = ref(toLocalInput(new Date()))
-
-const form = ref({ name: '', side: '', runway: '', notes: '', best_time: '' })
 
 function toLocalInput(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
-
-const allSpots = computed<Spot[]>(() => data.value?.custom_spots || [])
 
 const activeEnd = computed(() => {
   const name = data.value?.active_runway
@@ -57,58 +49,6 @@ async function load(refresh = false) {
   }
 }
 
-function startPick() {
-  picking.value = true
-  picked.value = null
-  notify('点击地图上的位置来放置机位')
-}
-
-function onPick(lat: number, lon: number) {
-  if (!picking.value) return
-  picked.value = { lat, lon }
-  picking.value = false
-  showForm.value = true
-}
-
-async function saveSpot() {
-  if (!airport.value || !picked.value) return
-  if (!form.value.name.trim()) {
-    notify('请给机位起个名字', 'error')
-    return
-  }
-  saving.value = true
-  try {
-    await api.addSpot({
-      iata: airport.value.iata || airport.value.icao,
-      name: form.value.name,
-      lat: picked.value.lat,
-      lon: picked.value.lon,
-      runway: form.value.runway,
-      side: form.value.side,
-      notes: form.value.notes,
-      best_time: form.value.best_time,
-    })
-    notify('机位已保存')
-    showForm.value = false
-    form.value = { name: '', side: '', runway: '', notes: '', best_time: '' }
-    await load()
-  } catch (err: any) {
-    notify(err.message, 'error')
-  } finally {
-    saving.value = false
-  }
-}
-
-async function removeSpot(spot: Spot) {
-  if (!window.confirm(`删除机位「${spot.name}」？`)) return
-  try {
-    await api.deleteSpot(Number(spot.id))
-    notify('已删除')
-    await load()
-  } catch (err: any) {
-    notify(err.message, 'error')
-  }
-}
 
 onMounted(async () => {
   const code = (route.query.airport as string) || state.config?.general?.default_airport || 'PVG'
@@ -152,22 +92,14 @@ watch(airport, (a) => {
 
     <template v-else-if="data">
       <div class="spots-layout">
-        <div class="stack" style="gap: 14px">
+        <div class="stack map-col" style="gap: 14px">
           <SpotMap
             :airport="data.airport"
             :runways="data.runways"
-            :custom-spots="data.custom_spots"
             :preset="currentPreset()"
             :active-runway="data.active_runway"
-            :picking="picking"
-            height="520px"
-            @pick="onPick"
+            height="100%"
           />
-
-          <div v-if="picking" class="pick-bar">
-            <span><i class="dot warn"></i> 在地图上点一下，放置你的机位</span>
-            <button class="btn sm ghost" @click="picking = false">取消</button>
-          </div>
 
         </div>
 
@@ -265,68 +197,10 @@ watch(airport, (a) => {
             </div>
           </section>
 
-          <section class="card">
-            <div class="card-head">
-              我的机位
-              <button v-if="canWrite()" class="btn sm" style="margin-left: auto" @click="startPick">地图选点</button>
-            </div>
-            <div class="card-body stack" style="gap: 8px">
-              <div v-for="spot in data.custom_spots" :key="spot.id" class="spot-row">
-                <div class="spot-dot custom"></div>
-                <div style="flex: 1; min-width: 0">
-                  <div class="spread">
-                    <b class="tiny">{{ spot.name }}</b>
-                    <button v-if="canWrite()" class="btn sm ghost danger-text" @click="removeSpot(spot)">删除</button>
-                  </div>
-                  <div class="tiny muted">{{ spot.notes || spot.side || '' }}</div>
-                  <div class="tiny mono muted">{{ spot.lat.toFixed(5) }}, {{ spot.lon.toFixed(5) }}</div>
-                </div>
-              </div>
-              <div v-if="!data.custom_spots.length" class="tiny muted">还没有机位</div>
-            </div>
-          </section>
 
         </aside>
       </div>
     </template>
 
-    <div v-if="showForm" class="overlay" @click.self="showForm = false">
-      <div class="sheet">
-        <div class="spread" style="margin-bottom: 14px">
-          <div>
-            <b style="font-size: 15px">添加机位</b>
-            <div class="tiny muted mono" v-if="picked">{{ picked.lat.toFixed(5) }}, {{ picked.lon.toFixed(5) }}</div>
-          </div>
-          <button class="btn sm ghost" @click="showForm = false">关闭</button>
-        </div>
-        <div class="stack">
-          <div class="field">
-            <label>名称 *</label>
-            <input v-model="form.name" class="input" placeholder="东侧土坡 / T2 停车场" />
-          </div>
-          <div class="row" style="gap: 10px">
-            <div class="field" style="flex: 1">
-              <label>对应跑道</label>
-              <input v-model="form.runway" class="input mono" placeholder="17L" />
-            </div>
-            <div class="field" style="flex: 1">
-              <label>方位</label>
-              <input v-model="form.side" class="input" placeholder="跑道东侧" />
-            </div>
-          </div>
-          <div class="field">
-            <label>最佳时段</label>
-            <input v-model="form.best_time" class="input" placeholder="下午顺光" />
-          </div>
-          <div class="field">
-            <label>备注</label>
-            <textarea v-model="form.notes" class="textarea" rows="3" placeholder="怎么走、焦段建议、是否会被保安劝离" />
-          </div>
-          <button class="btn primary" :disabled="saving" @click="saveSpot">
-            <i v-if="saving" class="spinner"></i>{{ saving ? '保存中' : '保存机位' }}
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>

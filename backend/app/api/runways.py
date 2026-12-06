@@ -38,30 +38,3 @@ async def airport_runways(
             raise HTTPException(400, "at 需要 ISO 时间，例如 2026-12-03T07:30:00+08:00") from None
     net.set_context(f"跑道 {info['iata'] or info['icao']}")
     return await runways.airport_board(info, at=ts, refresh=refresh)
-
-
-@router.post("/spots")
-async def add_spot(body: dict):
-    iata = (body.get("iata") or "").strip().upper()
-    name = (body.get("name") or "").strip()
-    try:
-        lat, lon = float(body.get("lat")), float(body.get("lon"))
-    except (TypeError, ValueError):
-        raise HTTPException(400, "需要有效的经纬度") from None
-    if not iata or not name:
-        raise HTTPException(400, "机场与机位名称必填")
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise HTTPException(400, "经纬度超出范围")
-    spot = db.spot_add(iata, name[:60], lat, lon,
-                       runway=(body.get("runway") or "")[:20],
-                       side=(body.get("side") or "")[:20],
-                       notes=(body.get("notes") or "")[:300],
-                       best_time=(body.get("best_time") or "")[:60])
-    return {"ok": True, "spot": spot}
-
-
-@router.delete("/spots/{spot_id}")
-async def delete_spot(spot_id: int):
-    if not db.spot_delete(spot_id):
-        raise HTTPException(404, "机位不存在")
-    return {"ok": True}
