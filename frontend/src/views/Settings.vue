@@ -9,6 +9,20 @@ const saving = ref(false)
 const testing = reactive<Record<string, { ok: boolean; message: string; ms: number } | 'loading'>>({})
 const dirty = ref(false)
 
+const watchText = computed(() => {
+  const list = draft.value?.general?.watch_airlines
+  return Array.isArray(list) ? list.join(', ') : ''
+})
+
+function setWatch(value: string) {
+  const list = value
+    .split(/[,，\s]+/)
+    .map((x) => x.trim().toUpperCase())
+    .filter(Boolean)
+  draft.value.general.watch_airlines = Array.from(new Set(list))
+  markDirty()
+}
+
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 
 const LABELS: Record<string, string> = {
@@ -435,6 +449,22 @@ const keyField = computed(() => state.presets.find((p) => p.id === preset.value)
           <div class="field" style="flex: 1 1 160px">
             <label>看板缓存（秒）</label>
             <input v-model.number="draft.general.board_ttl" class="input" type="number" @input="markDirty" />
+          </div>
+          <div class="field" style="flex: 1 1 240px">
+            <label>关注航司（IATA/ICAO，逗号分隔）</label>
+            <input
+              class="input mono"
+              :value="watchText"
+              placeholder="OZ, CX, NH"
+              @input="setWatch(($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <div class="field" style="flex: 0 0 auto">
+            <label>启用关注</label>
+            <label class="switch">
+              <input v-model="draft.general.watch_enabled" type="checkbox" @change="markDirty" />
+              <span class="track"></span>
+            </label>
           </div>
           <div class="field" style="flex: 1 1 160px">
             <label>空域半径（km）</label>

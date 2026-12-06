@@ -110,5 +110,5 @@ export function tierLabel(tier: string): string {
 }
 
 export function modeLabel(mode: string): string {
-  return mode === 'arr' ? '到达' : '起飞'
+  return mode === 'arr' ? '进港' : '出港'
 }

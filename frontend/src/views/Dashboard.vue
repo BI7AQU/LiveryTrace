@@ -26,40 +26,78 @@ const runwayError = ref('')
 const nearby = ref<any>(null)
 const nearbyLoading = ref(false)
 
+const watchSet = computed<Set<string>>(() => {
+  const list = (state.config?.general as any)?.watch_airlines
+  return new Set((Array.isArray(list) ? list : []).map((x: string) => String(x).toUpperCase()))
+})
+const watchOn = computed(() => !!(state.config?.general as any)?.watch_enabled)
+
+function isWatched(f: FlightRow): boolean {
+  if (!watchOn.value || !watchSet.value.size) return false
+  if (f.airline_iata && watchSet.value.has(f.airline_iata.toUpperCase())) return true
+  if (f.airline_icao && watchSet.value.has(f.airline_icao.toUpperCase())) return true
+  const name = (f.airline || '').toUpperCase()
+  return !!name && [...watchSet.value].some((c) => name.includes(c))
+}
+
 const tz = computed(() => data.value?.timezone || airport.value?.timezone || 'Asia/Shanghai')
 
-const grouped = computed(() => {
+type Group = { key: string; label: string; rows: FlightRow[]; ts: number }
+
+/** 当地时分（0–1439），一天内的排序以它为准，不受 UTC 跨日影响 */
+function localMinutes(ts: number, zone: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone || 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(ts * 1000))
+  const [h, m] = parts.split(':').map(Number)
+  return h * 60 + m
+}
+
+const grouped = computed<Group[]>(() => {
   const rows = visibleRows.value
-  if (sortMode.value !== 'time') return [{ key: 'flat', label: '', rows }]
-  // 同时看到达与起飞时，先按起降分成两组，组内仍按时间
-  if (direction.value === 'both') {
-    const arr = rows.filter((r) => r.mode === 'arr')
-    const dep = rows.filter((r) => r.mode === 'dep')
-    const out: { key: string; label: string; rows: FlightRow[] }[] = []
-    if (arr.length) out.push({ key: 'arr', label: '到达（落地）', rows: arr })
-    if (dep.length) out.push({ key: 'dep', label: '起飞（离港）', rows: dep })
-    if (out.length) return out
-  }
-  const groups: { key: string; label: string; rows: FlightRow[] }[] = []
+  if (sortMode.value !== 'time') return [{ key: 'flat', label: '', rows, ts: 0 }]
+  const groups: Group[] = []
   for (const row of rows) {
-    const t = row.time_utc ? fmtTime(row.time_utc, tz.value) : '—'
-    const hour = t.slice(0, 2)
-    const label = `${hour}:00 – ${String(Number(hour) + 1).padStart(2, '0')}:00`
+    // 无时刻的航班单独成组并排在最后，避免被当成 00:00
+    if (!row.time_utc) {
+      let tail = groups.find((g) => g.key === 'na')
+      if (!tail) {
+        tail = { key: 'na', label: '时刻待定', rows: [], ts: Number.MAX_SAFE_INTEGER }
+        groups.push(tail)
+      }
+      tail.rows.push(row)
+      continue
+    }
+    const mins = localMinutes(row.time_utc, tz.value)
+    const hour = String(Math.floor(mins / 60)).padStart(2, '0')
+    const label = `${hour}:00 – ${String((Number(hour) + 1) % 24).padStart(2, '0')}:00`
     let g = groups.find((x) => x.key === label)
     if (!g) {
-      g = { key: label, label, rows: [] }
+      g = { key: label, label, rows: [], ts: mins }
       groups.push(g)
     }
+    g.ts = Math.min(g.ts, mins)
     g.rows.push(row)
   }
-  groups.sort((a, b) => a.key.localeCompare(b.key))
+  // 按当地分钟数升序：05:00 一定在 20:00 之前
+  groups.sort((a, b) => a.ts - b.ts)
   return groups
 })
 
 const visibleRows = computed(() => {
   const rows = [...(data.value?.flights || [])]
   if (sortMode.value === 'time') {
-    rows.sort((a, b) => (a.time_utc || 0) - (b.time_utc || 0))
+    rows.sort((a, b) => {
+      if (!a.time_utc && !b.time_utc) return 0
+      if (!a.time_utc) return 1
+      if (!b.time_utc) return -1
+      return localMinutes(a.time_utc, tz.value) - localMinutes(b.time_utc, tz.value)
+    })
+  } else {
+    rows.sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
   }
   // 只在浏览器里过滤，命中即时、不打后端；tier=normal 为常规航班
   if (onlySpecial.value) {
@@ -374,6 +412,7 @@ watch(airport, (a) => {
             :flight="f"
             :timezone="tz"
             :date="date"
+            :watched="isWatched(f)"
             @promote="promote"
           />
         </section>

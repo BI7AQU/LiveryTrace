@@ -6,7 +6,10 @@ import PhotoThumb from './PhotoThumb.vue'
 import TierBadge from './TierBadge.vue'
 import Lightbox from './Lightbox.vue'
 
-const props = defineProps<{ flight: FlightRow; timezone: string; date: string }>()
+const props = withDefaults(
+  defineProps<{ flight: FlightRow; timezone: string; date: string; watched?: boolean }>(),
+  { watched: false },
+)
 const emit = defineEmits<{
   (e: 'promote', f: FlightRow): void
 }>()
@@ -35,7 +38,6 @@ const reasons = computed(() =>
   <article
     class="flight"
     :class="{ special: flight.tier === 'confirmed' || flight.tier === 'likely' }"
-    :title="reasons.map((r) => r.text).join(' · ')"
   >
     <PhotoThumb :reg="flight.photo_reg" @open="openPhotos" />
 
@@ -48,15 +50,23 @@ const reasons = computed(() =>
       <div class="flight-no">
         <b>{{ flight.flight_no }}</b>
         <TierBadge :tier="flight.tier" />
-        <span class="badge" :class="flight.mode">{{ modeLabel(flight.mode) }}</span>
         <span class="chip">{{ flight.type || '机型未知' }}</span>
         <span v-if="flight.reg" class="chip mono">{{ flight.reg }}</span>
         <span v-else-if="flight.predicted_reg" class="chip mono">预测 {{ flight.predicted_reg }}</span>
       </div>
 
       <div class="flight-sub">
+        <svg
+          v-if="watched"
+          class="watch-star"
+          width="13" height="13" viewBox="0 0 24 24" fill="currentColor"
+          aria-label="关注的航司"
+        >
+          <path d="M12 2.6l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z" />
+        </svg>
         <span>{{ flight.airline || '航司未知' }}</span>
-        <span>{{ flight.mode === 'arr' ? '来自' : '飞往' }} {{ flight.other_iata || '—' }}</span>
+        <span class="badge" :class="flight.mode">{{ modeLabel(flight.mode) }}</span>
+        <b class="mono other-code">{{ flight.other_iata || '—' }}</b>
         <span v-if="flight.status">{{ flight.status }}</span>
       </div>
 
@@ -66,10 +76,18 @@ const reasons = computed(() =>
     <div class="flight-actions">
       <button
         v-if="flight.reg || flight.predicted_reg"
-        class="btn sm ghost"
+        class="btn sm ghost icon-only"
+        :aria-label="flight.tier === 'watch' ? '标记为彩绘' : '编辑涂装'"
         @click="emit('promote', flight)"
       >
-        {{ flight.tier === 'watch' ? '标记彩绘' : '编辑涂装' }}
+        <svg v-if="flight.tier === 'watch'" width="14" height="14" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 21V4m0 0h11l-2 4 2 4H5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2">
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       </button>
     </div>
   </article>

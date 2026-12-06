@@ -19,6 +19,8 @@
 ## 快速开始（Docker）
 
 ```bash
+tar -xf ~/release-latest.tar -C ~
+cd ~/LiveryTrace-latest
 cp .env.example .env        # 可选：填密钥 / 换镜像源
 docker compose up -d --build
 # 打开 http://localhost:80

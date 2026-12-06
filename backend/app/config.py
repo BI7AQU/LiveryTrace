@@ -93,6 +93,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "board_ttl": 900,        # seconds
         "max_board": 300,
         "only_special_default": True,
+        "watch_airlines": [],        # 关注航司（IATA/ICAO 码）
+        "watch_enabled": False,
         "airspace_radius_km": 100,   # 当前空域页面默认半径
         "airspace_refresh_s": 60,    # 当前空域页面自动刷新间隔（秒）
     },

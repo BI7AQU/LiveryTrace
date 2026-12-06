@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query
 
 from .. import config, db, net
+from ..data import airlines
 from ..data import airports_repo
 from ..errors import ProviderError
 from ..services import predict, schedule
@@ -69,6 +70,11 @@ async def board(
 
     rows = schedule.filter_direction(rows, direction)
     scored = predict.build(rows)
+    # 航司码用于「关注航司」匹配：IATA 两位 / ICAO 三位
+    for f in scored:
+        codes = airlines.parse_callsign(f.get("flight_no") or "")
+        f["airline_iata"] = codes["airline_iata"]
+        f["airline_icao"] = codes["airline_icao"]
     total = len(scored)
     if only_special:
         scored = [f for f in scored if f["tier"] != "normal"]

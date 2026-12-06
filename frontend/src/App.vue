@@ -102,7 +102,10 @@ onBeforeUnmount(() => window.removeEventListener('lt:unauthorized', onUnauthoriz
   </router-view>
 
   <footer class="app-footer">
-    <span>拍摄飞机助手 · LiveryTrace</span>
+    <a href="https://github.com/BI7AQU/LiveryTrace" target="_blank" rel="noreferrer">
+      拍摄飞机助手 · LiveryTrace
+    </a>
+    <span class="foot-note">数据仅供参考</span>
     <span class="mono">v{{ state.health?.version || '' }}</span>
   </footer>
 

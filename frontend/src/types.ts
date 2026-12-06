@@ -42,6 +42,8 @@ export interface FlightRow {
   reasons: string[]
   livery: Livery | null
   photo_reg: string
+  airline_iata?: string
+  airline_icao?: string
 }
 
 export interface SourceAttempt {
